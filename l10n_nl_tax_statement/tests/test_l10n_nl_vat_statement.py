@@ -15,11 +15,24 @@ from odoo.tests.common import TransactionCase
 @tagged("-at_install", "post_install")
 class TestVatStatement(TransactionCase):
     def _create_company_children(self):
+        self.env["product.product"].search([]).taxes_id = False
+        self.env["product.product"].search([]).supplier_taxes_id = False
+        parent_company = self.company_parent
         self.company_child_1 = self.env["res.company"].create(
             {
                 "name": "Child 1 Company",
                 "country_id": self.env.ref("base.nl").id,
                 "parent_id": self.company_parent.id,
+                "account_sale_tax_id": parent_company.account_sale_tax_id.copy(
+                    {
+                        "country_id": self.env.ref("base.nl").id,
+                    }
+                ).id,
+                "account_purchase_tax_id": parent_company.account_purchase_tax_id.copy(
+                    {
+                        "country_id": self.env.ref("base.nl").id,
+                    }
+                ).id,
             }
         )
         self.env["account.chart.template"].try_loading(
@@ -30,6 +43,16 @@ class TestVatStatement(TransactionCase):
                 "name": "Child 2 Company",
                 "country_id": self.env.ref("base.be").id,
                 "parent_id": self.company_parent.id,
+                "account_sale_tax_id": parent_company.account_sale_tax_id.copy(
+                    {
+                        "country_id": self.env.ref("base.be").id,
+                    }
+                ).id,
+                "account_purchase_tax_id": parent_company.account_purchase_tax_id.copy(
+                    {
+                        "country_id": self.env.ref("base.be").id,
+                    }
+                ).id,
             }
         )
         self.env["account.chart.template"].try_loading(
@@ -52,6 +75,7 @@ class TestVatStatement(TransactionCase):
             "generic_coa", company=cls.company_parent, install_demo=True
         )
         cls.company_parent.account_fiscal_country_id = cls.env.ref("base.nl")
+        cls.company_parent.account_sale_tax_id.tax_group_id.country_id = False
         cls.env["l10n.nl.vat.statement"].search([]).unlink()
 
         cls.tag_1 = cls.env["account.account.tag"].create(
